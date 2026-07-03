@@ -1,0 +1,14 @@
+# File konfigurasi database (berisi password sensitif)
+config/koneksi.php
+
+# File sistem
+.DS_Store
+Thumbs.db
+
+# Folder vendor/dependency
+vendor/
+node_modules/
+
+# File temporary/cache
+*.log
+*.tmp
