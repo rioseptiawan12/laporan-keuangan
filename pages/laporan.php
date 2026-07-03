@@ -10,7 +10,8 @@ function fmt_rp($n) {
 $tahun = isset($_GET['tahun']) ? (int)$_GET['tahun'] : (int)date('Y');
 
 try {
-    $stmt = $koneksi->query("SELECT DISTINCT YEAR(tanggal) as tahun FROM transaksi ORDER BY tahun DESC");
+    $stmt = $koneksi->prepare("SELECT DISTINCT YEAR(tanggal) as tahun FROM transaksi WHERE user_id = ? ORDER BY tahun DESC");
+    $stmt->execute([$_SESSION['user_id']]);
     $tahun_list = $stmt->fetchAll(PDO::FETCH_COLUMN);
 } catch (PDOException $e) {
     $tahun_list = [];
@@ -27,10 +28,10 @@ try {
     $stmt = $koneksi->prepare("
         SELECT MONTH(t.tanggal) as bln, k.jenis, SUM(t.jumlah) as total
         FROM transaksi t JOIN kategori k ON t.kategori_id = k.id
-        WHERE YEAR(t.tanggal) = ?
+        WHERE YEAR(t.tanggal) = ? AND t.user_id = ?
         GROUP BY MONTH(t.tanggal), k.jenis
     ");
-    $stmt->execute([$tahun]);
+    $stmt->execute([$tahun, $_SESSION['user_id']]);
     foreach ($stmt->fetchAll() as $row) {
         $monthly[(int)$row['bln']][$row['jenis']] = (float)$row['total'];
     }

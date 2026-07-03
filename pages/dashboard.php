@@ -9,11 +9,13 @@ function fmt_rp($n) {
 
 $totals = ['pemasukan' => 0, 'hpp' => 0, 'beban_operasional' => 0];
 try {
-    $stmt = $koneksi->query("
+    $stmt = $koneksi->prepare("
         SELECT k.jenis, SUM(t.jumlah) as total
         FROM transaksi t JOIN kategori k ON t.kategori_id = k.id
+        WHERE t.user_id = ?
         GROUP BY k.jenis
     ");
+    $stmt->execute([$_SESSION['user_id']]);
     foreach ($stmt->fetchAll() as $row) {
         $totals[$row['jenis']] = (float)$row['total'];
     }
@@ -37,10 +39,10 @@ try {
     $stmt   = $koneksi->prepare("
         SELECT DATE_FORMAT(t.tanggal,'%Y-%m') AS bln, k.jenis, SUM(t.jumlah) AS total
         FROM transaksi t JOIN kategori k ON t.kategori_id = k.id
-        WHERE t.tanggal >= ?
+        WHERE t.tanggal >= ? AND t.user_id = ?
         GROUP BY bln, k.jenis
     ");
-    $stmt->execute([$cutoff]);
+    $stmt->execute([$cutoff, $_SESSION['user_id']]);
     foreach ($stmt->fetchAll() as $row) {
         if (isset($bulan_map[$row['bln']])) {
             $bulan_map[$row['bln']][$row['jenis']] = (float)$row['total'];
@@ -59,7 +61,8 @@ foreach ($bulan_map as $d) {
 
 $jumlah_transaksi = 0;
 try {
-    $stmt = $koneksi->query("SELECT COUNT(*) FROM transaksi");
+    $stmt = $koneksi->prepare("SELECT COUNT(*) FROM transaksi WHERE user_id = ?");
+    $stmt->execute([$_SESSION['user_id']]);
     $jumlah_transaksi = (int)$stmt->fetchColumn();
 } catch (PDOException $e) {}
 
